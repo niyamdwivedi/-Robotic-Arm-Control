@@ -1,0 +1,118 @@
+<mujoco model="arm_3dof_adhesion_factory">
+
+    <option gravity="0 0 -9.81" timestep="0.002"/>
+
+    <visual>
+        <headlight diffuse="0.8 0.8 0.8"/>
+    </visual>
+
+    <worldbody>
+
+        <!-- INDUSTRIAL FACTORY FLOOR -->
+        <geom name="factory_floor" type="plane" size="5 5 0.1"
+              rgba="0.60 0.60 0.60 1"/>
+
+        <!-- WARM FACTORY LIGHT -->
+        <light pos="0 0 3" dir="0 0 -1" diffuse="1 0.9 0.7" specular="0.5 0.5 0.5"/>
+
+
+                <!-- ============================= -->
+        <!--  SMALLER SAFETY CAGE          -->
+        <!-- ============================= -->
+
+        <!-- Four corner posts (smaller area) -->
+        <geom type="cylinder" pos="-0.9 -0.6 0.7" size="0.03 0.7" rgba="0.3 0.3 0.3 1"/>
+        <geom type="cylinder" pos="0.9 -0.6 0.7"  size="0.03 0.7" rgba="0.3 0.3 0.3 1"/>
+        <geom type="cylinder" pos="-0.9 0.6 0.7"  size="0.03 0.7" rgba="0.3 0.3 0.3 1"/>
+        <geom type="cylinder" pos="0.9 0.6 0.7"   size="0.03 0.7" rgba="0.3 0.3 0.3 1"/>
+
+        <!-- Top horizontal bars -->
+        <geom type="capsule" fromto="-0.9 -0.6 1.4  0.9 -0.6 1.4" size="0.025" rgba="0.3 0.3 0.3 1"/>
+        <geom type="capsule" fromto="-0.9  0.6 1.4  0.9  0.6 1.4" size="0.025" rgba="0.3 0.3 0.3 1"/>
+        <geom type="capsule" fromto="-0.9 -0.6 1.4 -0.9  0.6 1.4" size="0.025" rgba="0.3 0.3 0.3 1"/>
+        <geom type="capsule" fromto="0.9  -0.6 1.4  0.9   0.6 1.4" size="0.025" rgba="0.3 0.3 0.3 1"/>
+
+        <!-- Mesh safety walls (LEFT + RIGHT + BACK) -->
+        <geom type="box" pos="-0.9 0 0.7" size="0.02 0.6 0.7" rgba="0.5 0.5 0.5 0.3"/>
+        <geom type="box" pos="0.9 0 0.7"  size="0.02 0.6 0.7" rgba="0.5 0.5 0.5 0.3"/>
+        <geom type="box" pos="0 0.6 0.7"  size="0.9 0.02 0.7" rgba="0.5 0.5 0.5 0.3"/>
+
+        <!-- YELLOW SAFETY BORDER (smaller footprint) -->
+        <geom type="box" pos="0 0.65 0.02" size="0.95 0.02 0.02" rgba="1 1 0 1"/>
+        <geom type="box" pos="0 -0.65 0.02" size="0.95 0.02 0.02" rgba="1 1 0 1"/>
+        <geom type="box" pos="0.95 0 0.02" size="0.02 0.65 0.02" rgba="1 1 0 1"/>
+        <geom type="box" pos="-0.95 0 0.02" size="0.02 0.65 0.02" rgba="1 1 0 1"/>
+
+
+        <!-- ================================ -->
+        <!--            ROBOT ARM             -->
+        <!-- ================================ -->
+
+        <body name="base" pos="0 0 0.12">
+            <joint name="joint1_yaw" axis="0 0 1" limited="false"/>
+
+            <geom type="capsule" fromto="0 0 0 0 0 -0.12" size="0.035" rgba="0.2 0.2 0.2 1"/>
+            <geom type="capsule" fromto="0 0 0 0.30 0 0" size="0.02"/>
+
+            <body pos="0.30 0 0">
+                <joint name="joint2_yaw" axis="0 0 1" limited="false"/>
+                <joint name="joint2_pitch" axis="0 1 0" limited="false"/>
+
+                <geom type="capsule" fromto="0 0 0 0.28 0 0" size="0.018"/>
+
+                <body pos="0.28 0 0">
+                    <joint name="joint3_yaw" axis="0 0 1" limited="false"/>
+                    <joint name="joint3_pitch" axis="0 1 0" limited="false"/>
+
+                    <geom type="capsule" fromto="0 0 0 0.20 0 0" size="0.015"/>
+
+                    <body name="ee_body" pos="0.20 0 0">
+                        <geom type="sphere" size="0.02" rgba="1 0.7 0.7 1"/>
+                        <site name="ee_site" pos="0 0 0" size="0.01"/>
+                    </body>
+                </body>
+            </body>
+        </body>
+
+
+        <!-- ================================ -->
+        <!--             OBJECTS              -->
+        <!-- ================================ -->
+
+        <body name="object" pos="0.35 -0.3 0.03">
+            <freejoint/>
+            <geom type="box" size="0.03 0.03 0.03" rgba="0.3 0.8 0.3 1"/>
+            <site name="object_site" pos="0 0 0.03" size="0.01"/>
+        </body>
+
+        <body name="blue" pos="0.55 0.2 0.09">
+            <geom type="box" size="0.03 0.03 0.09" rgba="0.1 0.6 1 1"/>
+        </body>
+
+        <body name="red" pos="0.70 -0.3 0.09">
+            <geom type="box" size="0.03 0.03 0.09" rgba="1 0.4 0.4 1"/>
+        </body>
+
+        <body name="place_target" pos="-0.35 0.3 0.01">
+            <geom type="box" size="0.05 0.05 0.001" rgba="1 1 0 1"/>
+            <site name="place_site" pos="0 0 0.002" size="0.012"/>
+        </body>
+
+
+    </worldbody>
+
+
+    <!-- ================================ -->
+    <!--            ACTUATORS             -->
+    <!-- ================================ -->
+
+    <actuator>
+        <motor joint="joint1_yaw"   gear="1"/>
+        <motor joint="joint2_yaw"   gear="1"/>
+        <motor joint="joint2_pitch" gear="1"/>
+        <motor joint="joint3_yaw"   gear="1"/>
+        <motor joint="joint3_pitch" gear="1"/>
+        <adhesion name="adhere_ee" body="ee_body" ctrlrange="0 1" gain="50"/>
+    </actuator>
+
+</mujoco>

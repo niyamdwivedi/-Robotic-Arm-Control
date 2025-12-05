@@ -1,0 +1,123 @@
+<mujoco model="arm_yaw_pitch_adhesion">
+  <!-- Basic sim options -->
+  <option gravity="0 0 -9.81" timestep="0.002" viscosity="0.001"/>
+
+  <size memory="10M"/>
+
+  <visual>
+    <headlight diffuse=".6 .6 .6"/>
+  </visual>
+
+  <!-- Defaults -->
+  <default>
+    <!-- All joints: hinge by default, but axes are overridden per joint -->
+    <joint type="hinge" damping="0.1" limited="true" range="-180 180"/>
+
+    <!-- General link geom properties -->
+    <geom type="capsule" friction="0.7 0.1 0.1" density="1000" rgba=".5 .5 .8 1"/>
+
+    <!-- Adhesive end-effector body: inflated margin, gap used by adhesion actuator -->
+    <default class="adh_body">
+      <geom rgba=".8 .5 .5 1" margin=".01" gap=".01"/>
+    </default>
+
+    <!-- Pickable object: whole surface can interact and support adhesion -->
+    <default class="object">
+      <geom rgba=".5 .8 .5 1" density="500" margin=".01" gap=".01"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <!-- Ground plane -->
+    <geom name="ground" type="plane" pos="0 0 0" size="2 2 0.1" rgba="0.9 0.9 0.9 1"/>
+
+    <!-- Lights -->
+    <light pos="0 0 2" dir="0 0 -1" diffuse=".7 .7 .7" specular=".1 .1 .1"/>
+
+    <!-- Arm base -->
+    <body name="base" pos="0 0 0.05">
+      <!-- Joint 1: base yaw around z -->
+      <joint name="joint1_yaw" axis="0 0 1"/>
+      <geom name="base_geom" type="cylinder" pos="0 0 -0.05" size="0.03 0.05" rgba="0.3 0.3 0.3 1"/>
+
+      <!-- Link 1: from base along +x -->
+      <geom name="link1" fromto="0 0 0  0.25 0 0" size="0.015"/>
+
+      <!-- End of link1 -->
+      <body name="link2_body" pos="0.25 0 0">
+        <!-- Arm 2: yaw + pitch -->
+        <!-- Yaw about z, Pitch about y -->
+        <joint name="joint2_yaw"   axis="0 0 1"/>
+        <joint name="joint2_pitch" axis="0 1 0"/>
+
+        <!-- Link 2: local x direction of this body -->
+        <geom name="link2" fromto="0 0 0  0.25 0 0" size="0.013"/>
+
+        <!-- End of link2 -->
+        <body name="link3_body" pos="0.25 0 0">
+          <!-- Arm 3: yaw + pitch -->
+          <joint name="joint3_yaw"   axis="0 0 1"/>
+          <joint name="joint3_pitch" axis="0 1 0"/>
+
+          <!-- Link 3 -->
+          <geom name="link3" fromto="0 0 0  0.20 0 0" size="0.011"/>
+
+          <!-- End-effector body, with adhesion class -->
+          <body name="ee_body" pos="0.20 0 0" childclass="adh_body">
+            <!-- Adhesive contact geom (inflated by margin+gap) -->
+            <geom name="ee_geom" type="sphere" size="0.02"/>
+            <!-- EE site for sensing/control -->
+            <site name="ee_site" pos="0 0 0" size="0.01" rgba="0 1 0 1"/>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <!-- Pickable object with full-surface interaction & adhesion support -->
+    <!-- Position matches the earlier scripts: (0.45, 0.0, 0.05) -->
+    <body name="object" pos="0.45 0.0 0.05" childclass="object">
+      <!-- Single box geom: entire surface is interactable and has margin/gap -->
+      <geom name="object_geom" type="box" size="0.03 0.03 0.03"/>
+      <!-- Site for "sensor" to locate object in Python -->
+      <site name="object_site" pos="0 0 0.03" size="0.01" rgba="0 0 1 1"/>
+    </body>
+
+    <!-- Place location marker (drop-off) -->
+    <body name="place_target" pos="0.55 0.20 0.05">
+      <geom type="box" size="0.02 0.02 0.02" rgba="0.8 0.8 0.0 1"/>
+      <site name="place_site" pos="0 0 0.03" size="0.01" rgba="1 0 0 1"/>
+    </body>
+  </worldbody>
+
+  <!-- Actuators: 5 joints + 1 adhesion -->
+  <actuator>
+    <!-- Base yaw -->
+    <position name="act_joint1_yaw"   joint="joint1_yaw"   kp="200" ctrlrange="-3.14 3.14" ctrllimited="true"/>
+
+    <!-- Arm 2: yaw + pitch -->
+    <position name="act_joint2_yaw"   joint="joint2_yaw"   kp="200" ctrlrange="-3.14 3.14" ctrllimited="true"/>
+    <position name="act_joint2_pitch" joint="joint2_pitch" kp="200" ctrlrange="-3.14 3.14" ctrllimited="true"/>
+
+    <!-- Arm 3: yaw + pitch -->
+    <position name="act_joint3_yaw"   joint="joint3_yaw"   kp="200" ctrlrange="-3.14 3.14" ctrllimited="true"/>
+    <position name="act_joint3_pitch" joint="joint3_pitch" kp="200" ctrlrange="-3.14 3.14" ctrllimited="true"/>
+
+    <!-- Adhesion actuator for the EE body -->
+    <!-- ctrl = 0 (off), 1 (max adhesion) -->
+    <adhesion name="adhere_ee" body="ee_body" ctrlrange="0 1" gain="5"/>
+  </actuator>
+
+  <!-- Sensors -->
+  <sensor>
+    <!-- Joint angles (optional, you can read qpos directly too) -->
+    <jointpos name="q1_yaw"   joint="joint1_yaw"/>
+    <jointpos name="q2_yaw"   joint="joint2_yaw"/>
+    <jointpos name="q2_pitch" joint="joint2_pitch"/>
+    <jointpos name="q3_yaw"   joint="joint3_yaw"/>
+    <jointpos name="q3_pitch" joint="joint3_pitch"/>
+
+    <!-- End-effector and object positions -->
+    <framepos name="ee_pos"  objtype="site" objname="ee_site"/>
+    <framepos name="obj_pos" objtype="site" objname="object_site"/>
+  </sensor>
+</mujoco>
